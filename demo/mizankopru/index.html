@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MizanKöprü demo · closing dashboard · Furkan Akduman</title>
+<meta name="description" content="MizanKöprü consolidation and internal control engine, run on synthetic data with 14 planted errors. No real company data.">
+<style>
+:root {
+  --arka: #0d1117; --kart: #161b22; --kenar: #30363d; --metin: #e6edf3;
+  --sonuk: #8b949e; --vurgu: #58a6ff; --iyi: #3fb950; --uyari: #d29922;
+  --kotu: #f85149; --mor: #bc8cff;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-tema="dark"]) {
+    --arka: #ffffff; --kart: #f6f8fa; --kenar: #d0d7de; --metin: #1f2328;
+    --sonuk: #59636e; --vurgu: #0969da; --iyi: #1a7f37; --uyari: #9a6700;
+    --kotu: #cf222e; --mor: #8250df;
+  }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--arka); color:var(--metin);
+  font:15px/1.6 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif; }
+.sarmal { max-width:1160px; margin:0 auto; padding:28px 16px 64px; }
+h1 { font-size:26px; margin:0 0 4px; letter-spacing:-.4px; }
+h2 { font-size:17px; margin:34px 0 12px; padding-bottom:7px;
+  border-bottom:1px solid var(--kenar); letter-spacing:-.2px; }
+h3 { font-size:14px; margin:20px 0 8px; color:var(--sonuk);
+  text-transform:uppercase; letter-spacing:.6px; }
+.ustbilgi { color:var(--sonuk); font-size:13px; margin-bottom:22px; }
+.karar { padding:16px 18px; border-radius:8px; margin:18px 0 26px;
+  border:1px solid; display:flex; gap:14px; align-items:flex-start; }
+.karar.engel { background:rgba(248,81,73,.08); border-color:var(--kotu); }
+.karar.tamam { background:rgba(63,185,80,.08); border-color:var(--iyi); }
+.karar .isaret { font-size:22px; line-height:1.1; }
+.karar b { display:block; font-size:16px; margin-bottom:3px; }
+.karar .ayrinti { color:var(--sonuk); font-size:13.5px; }
+.kartlar { display:grid; grid-template-columns:repeat(auto-fit,minmax(178px,1fr));
+  gap:12px; margin-bottom:8px; }
+.kart { background:var(--kart); border:1px solid var(--kenar);
+  border-radius:8px; padding:14px 16px; }
+.kart .etiket { font-size:11.5px; color:var(--sonuk); text-transform:uppercase;
+  letter-spacing:.6px; margin-bottom:5px; }
+.kart .deger { font-size:23px; font-weight:600; letter-spacing:-.6px;
+  font-variant-numeric:tabular-nums; }
+.kart .alt { font-size:12px; color:var(--sonuk); margin-top:3px; }
+.iyi { color:var(--iyi); } .kotu { color:var(--kotu); }
+.uyari { color:var(--uyari); } .mor { color:var(--mor); }
+table { width:100%; border-collapse:collapse; font-size:13.5px;
+  font-variant-numeric:tabular-nums; }
+th { text-align:left; padding:8px 10px; color:var(--sonuk); font-weight:600;
+  font-size:11.5px; text-transform:uppercase; letter-spacing:.5px;
+  border-bottom:1px solid var(--kenar); white-space:nowrap; }
+td { padding:7px 10px; border-bottom:1px solid var(--kenar); }
+tr:last-child td { border-bottom:none; }
+.sag { text-align:right; }
+.tablo-sarmal { background:var(--kart); border:1px solid var(--kenar);
+  border-radius:8px; overflow:hidden; overflow-x:auto; }
+tr.toplam td { font-weight:600; border-top:2px solid var(--kenar); }
+.rozet { display:inline-block; padding:1px 7px; border-radius:11px;
+  font-size:11px; font-weight:600; letter-spacing:.3px; }
+.rozet.kritik { background:rgba(248,81,73,.15); color:var(--kotu); }
+.rozet.yuksek { background:rgba(210,153,34,.15); color:var(--uyari); }
+.rozet.orta { background:rgba(88,166,255,.13); color:var(--vurgu); }
+.rozet.dusuk { background:rgba(139,148,158,.15); color:var(--sonuk); }
+.serit { display:block; height:3px; background:var(--vurgu); border-radius:2px;
+  margin-top:3px; opacity:.55; }
+.serit.neg { background:var(--kotu); }
+.kopru { width:100%; height:auto; display:block; }
+.bar-temel { fill:var(--sonuk); opacity:.55; }
+.bar-toplam { fill:var(--vurgu); }
+.bar-arti { fill:var(--iyi); }
+.bar-eksi { fill:var(--kotu); }
+.baglayici { stroke:var(--sonuk); stroke-width:1; stroke-dasharray:3 3; opacity:.5; }
+.eksen { stroke:var(--kenar); stroke-width:1; }
+.bar-deger { fill:var(--metin); font-size:11.5px; font-weight:600; }
+.bar-etiket { fill:var(--sonuk); font-size:10.5px; }
+.yorum { background:var(--kart); border:1px solid var(--kenar);
+  border-left:3px solid var(--mor); border-radius:8px; padding:4px 20px 14px; }
+.yorum h2 { border:none; font-size:15px; margin-top:16px; }
+.yorum ul { padding-left:20px; } .yorum li { margin:6px 0; }
+.not { font-size:12.5px; color:var(--sonuk); margin-top:8px; }
+.izgara2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.oran-kart summary { cursor:pointer; }
+.oran-kart p, .oran-kart ul { margin:4px 0; font-size:12px; color:var(--sonuk); white-space:normal; }
+@media (max-width:820px) { .izgara2 { grid-template-columns:1fr; } }
+footer { margin-top:40px; padding-top:16px; border-top:1px solid var(--kenar);
+  color:var(--sonuk); font-size:12px; }
+code { font-family:ui-monospace,"Cascadia Code",Consolas,monospace; font-size:12px;
+  background:var(--kart); padding:1px 5px; border-radius:4px; }
+</style></head><body><div class="sarmal">
+<style>
+.demo-bant { border:1px solid var(--vurgu); border-radius:10px; background:var(--kart);
+  padding:1.1rem 1.25rem; margin:0 0 1.75rem; font-size:1rem; line-height:1.55; }
+.demo-bant .ust { display:flex; justify-content:space-between; gap:.75rem; flex-wrap:wrap;
+  font-size:.9rem; margin-bottom:.4rem; }
+.demo-bant .ust a { color:var(--vurgu); display:inline-flex; align-items:center; min-height:44px; }
+.demo-bant h2 { border:0; margin:0 0 .4rem; padding:0; font-size:1.25rem; }
+.demo-bant p { margin:0 0 .6rem; max-width:70ch; }
+.demo-bant ul { margin:0 0 .9rem; padding-left:1.25rem; max-width:70ch; }
+.demo-bant li { margin:.2rem 0; }
+.demo-bant .eylem { display:flex; gap:1rem; align-items:center; flex-wrap:wrap; }
+.demo-bant .indir { display:inline-flex; align-items:center; background:var(--vurgu); color:var(--arka);
+  padding:.6rem 1rem; border-radius:8px; font-weight:600; text-decoration:none; min-height:44px; }
+.demo-bant a:focus-visible { outline:3px solid var(--metin); outline-offset:2px; }
+.demo-bant .sonuk { color:var(--sonuk); font-size:.9rem; }
+</style>
+<section class="demo-bant" lang="en" aria-labelledby="demo-baslik">
+  <div class="ust"><a href="/">&larr; Furkan Akduman</a>
+    <a href="/#iletisim">Contact me about this project</a></div>
+  <h2 id="demo-baslik">Synthetic demo data. No real company data.</h2>
+  <p>MizanKöprü closed the books of a made-up group: 4 companies, 3 countries, 41 files.
+    We hid 14 errors in the data. It found <b>14 of 14</b> without seeing the answer key.</p>
+  <ul>
+    <li><b>Fraud signals:</b> duplicate, weekend and over-limit entries, split payments, made-up round amounts.</li>
+    <li><b>Closing errors:</b> wrong-period documents, a one-sided entry, a reversed balance, a missing month.</li>
+    <li><b>Group errors:</b> an intercompany gap, an unmapped account, one user posting almost everything.</li>
+    <li><b>Format traps:</b> each country writes numbers and dates differently.</li>
+  </ul>
+  <div class="eylem">
+    <a class="indir" href="mizankopru-demo-pack.xlsx" download>Download the Excel pack (62 KB)</a>
+    <span class="sonuk">Below: the tool's own dashboard, in Turkish. 130 findings, 19 critical.</span>
+  </div>
+</section>
+
+<h1>MizanKöprü. Kapanış Panosu</h1>
+<div class="ustbilgi">Örnek Grup Holding A.Ş. · konsolide dönem <b>2025-12</b> · sunum para birimi EUR · 4 tüzel kişilik · üretim 11.11.2026 10:31</div>
+<div class="not" style="border-left:3px solid var(--vurgu);padding-left:10px;margin:10px 0"><b>Bu panodaki her rakam şu dosyalardan üretildi:</b> DE01_Buchungsjournal_2025.xlsx (481 KB) · DE01_butce_2025.xlsx (9 KB) · DE01_grup_ici_mutabakat_2025.xlsx (6 KB) · DE01_satis_detay_2025.xlsx (11 KB) · DE01_Summen_und_Saldenliste_2025.xlsx (23 KB) · TR01_butce_2025.xlsx (9 KB) · TR01_grup_ici_mutabakat_2025.xlsx (6 KB) · TR01_mizan_2025-01.xlsx (8 KB) · TR01_mizan_2025-02.xlsx (9 KB) · TR01_mizan_2025-03.xlsx (9 KB) · TR01_mizan_2025-04.xlsx (9 KB) · TR01_mizan_2025-05.xlsx (9 KB) · TR01_mizan_2025-06.xlsx (10 KB) · TR01_mizan_2025-07.xlsx (10 KB) · TR01_mizan_2025-08.xlsx (10 KB) · TR01_mizan_2025-09.xlsx (10 KB) · TR01_mizan_2025-10.xlsx (10 KB) · TR01_mizan_2025-11.xlsx (10 KB) · TR01_mizan_2025-12.xlsx (10 KB) · TR01_satis_detay_2025.xlsx (15 KB) · TR01_yevmiye_2025.xlsx (496 KB) · TR02_butce_2025.xlsx (9 KB) · TR02_grup_ici_mutabakat_2025.xlsx (6 KB) · TR02_mizan_2025-01.xlsx (8 KB) · TR02_mizan_2025-02.xlsx (9 KB) · TR02_mizan_2025-03.xlsx (9 KB) · TR02_mizan_2025-04.xlsx (9 KB) · TR02_mizan_2025-05.xlsx (9 KB) · TR02_mizan_2025-06.xlsx (9 KB) · TR02_mizan_2025-07.xlsx (9 KB) · TR02_mizan_2025-08.xlsx (10 KB) · TR02_mizan_2025-09.xlsx (10 KB) · TR02_mizan_2025-10.xlsx (10 KB) · TR02_mizan_2025-12.xlsx (10 KB) · TR02_satis_detay_2025.xlsx (11 KB) · TR02_yevmiye_2025.xlsx (486 KB) · UK01_butce_2025.xlsx (9 KB) · UK01_grup_ici_mutabakat_2025.xlsx (6 KB) · UK01_nominal_activity_2025.csv (1252 KB) · UK01_satis_detay_2025.xlsx (10 KB) · UK01_trial_balance_2025.csv (15 KB) <b>(DEMO VERİSİ)</b></div>
+<div class="karar engel"><div class="isaret">⛔</div><div><b>Kapanış imzalanamaz, 19 kritik bulgu açık</b><div class="ayrinti">Açık testler: K01, K05, K06, K08, K09, K10. Kritik bulgular konsolide rakamı doğrudan değiştirebilir ya da yetki ihlaline işaret eder; çözülmeden imza atılmamalıdır.</div></div></div>
+<div class="kartlar">
+<div class="kart"><div class="etiket">Konsolide hasılat</div><div class="deger ">61.602.135</div><div class="alt">2025-12 YTD · EUR</div></div>
+<div class="kart"><div class="etiket">Faaliyet kârı</div><div class="deger iyi">7.636.622</div><div class="alt">marj %12,4</div></div>
+<div class="kart"><div class="etiket">Net kâr</div><div class="deger iyi">5.435.476</div><div class="alt">marj %8,8</div></div>
+<div class="kart"><div class="etiket">Bütçe sapması</div><div class="deger kotu">-7.8%</div><div class="alt">-6.005.309 EUR</div></div>
+<div class="kart"><div class="etiket">Kontrol bulgusu</div><div class="deger kotu">130</div><div class="alt">19 kritik</div></div>
+</div>
+<h2>Hasılat sapma köprüsü, bütçeden fiiliye</h2>
+<div class="tablo-sarmal" style="padding:10px 6px 2px">
+<svg viewBox="0 0 880 300" class="kopru" role="img" aria-label="Sapma köprüsü"><line x1="8" y1="244.0" x2="872" y2="244.0" class="eksen"/><rect x="38.2" y="58.5" width="83.5" height="185.5" rx="2" class="bar-temel"/><line x1="38.2" y1="58.5" x2="182.2" y2="58.5" class="baglayici"/><text x="80.0" y="52.5" class="bar-deger" text-anchor="middle">77,0M</text><text x="80.0" y="266.0" class="bar-etiket" text-anchor="middle">Bütçe</text><rect x="182.2" y="42.1" width="83.5" height="16.4" rx="2" class="bar-arti"/><line x1="182.2" y1="42.1" x2="326.2" y2="42.1" class="baglayici"/><text x="224.0" y="36.1" class="bar-deger" text-anchor="middle">6,8M</text><text x="224.0" y="266.0" class="bar-etiket" text-anchor="middle">Fiyat</text><text x="224.0" y="279.0" class="bar-etiket" text-anchor="middle">etkisi</text><rect x="326.2" y="42.1" width="83.5" height="2.0" rx="2" class="bar-eksi"/><line x1="326.2" y1="42.3" x2="470.2" y2="42.3" class="baglayici"/><text x="368.0" y="56.3" class="bar-deger" text-anchor="middle">-0,1M</text><text x="368.0" y="266.0" class="bar-etiket" text-anchor="middle">Karışım</text><text x="368.0" y="279.0" class="bar-etiket" text-anchor="middle">etkisi</text><rect x="470.2" y="42.3" width="83.5" height="16.7" rx="2" class="bar-eksi"/><line x1="470.2" y1="59.0" x2="614.2" y2="59.0" class="baglayici"/><text x="512.0" y="73.0" class="bar-deger" text-anchor="middle">-6,9M</text><text x="512.0" y="266.0" class="bar-etiket" text-anchor="middle">Hacim</text><text x="512.0" y="279.0" class="bar-etiket" text-anchor="middle">etkisi</text><rect x="614.2" y="59.0" width="83.5" height="14.0" rx="2" class="bar-eksi"/><line x1="614.2" y1="73.0" x2="758.2" y2="73.0" class="baglayici"/><text x="656.0" y="87.0" class="bar-deger" text-anchor="middle">-5,8M</text><text x="656.0" y="266.0" class="bar-etiket" text-anchor="middle">Kur</text><text x="656.0" y="279.0" class="bar-etiket" text-anchor="middle">etkisi</text><rect x="758.2" y="73.0" width="83.5" height="171.0" rx="2" class="bar-toplam"/><text x="800.0" y="67.0" class="bar-deger" text-anchor="middle">71,0M</text><text x="800.0" y="266.0" class="bar-etiket" text-anchor="middle">Fiili</text></svg>
+</div>
+<div class="not">Ayrıştırma matematiksel olarak tamdır; fiyat + karışım + hacim toplamı yerel para sapmasına birebir eşittir (artık terim 0,0000). Kur etkisi = fiili yerel tutar × (gerçekleşen kur − bütçe kuru). Bütçe kuru EUR/TRY 38,00'de sabitlenmişti; gerçekleşen yıl sonu 50,60.</div>
+<h2>Şirket bazında, aynı yıl, üç farklı okuma</h2>
+<div class="tablo-sarmal"><table><thead><tr><th>Şirket</th><th>PB</th><th class="sag">Miktar Δ</th><th class="sag">Yerel ciro Δ</th><th class="sag">EUR ciro Δ</th><th class="sag">Fiyat</th><th class="sag">Hacim</th><th class="sag">Kur</th><th></th></tr></thead><tbody>
+<tr><td><b>DE01</b><br><span class="alt" style="font-size:11.5px;color:var(--sonuk)">Örnek Deutschland GmbH</span></td><td>EUR</td><td class="sag kotu">-1.9%</td><td class="sag kotu">-1.0%</td><td class="sag kotu">-1.0%</td><td class="sag">3.922</td><td class="sag">-436.924</td><td class="sag">0</td><td></td></tr>
+<tr><td><b>TR01</b><br><span class="alt" style="font-size:11.5px;color:var(--sonuk)">Örnek Üretim A.Ş.</span></td><td>TRY</td><td class="sag kotu">-12.1%</td><td class="sag iyi">+2.1%</td><td class="sag kotu">-11.2%</td><td class="sag">4.373.630</td><td class="sag">-3.474.821</td><td class="sag">-3.701.034</td><td><span class="rozet kritik">ÇELİŞKİ</span></td></tr>
+<tr><td><b>TR02</b><br><span class="alt" style="font-size:11.5px;color:var(--sonuk)">Örnek Perakende A.Ş.</span></td><td>TRY</td><td class="sag kotu">-15.2%</td><td class="sag kotu">-1.6%</td><td class="sag kotu">-14.2%</td><td class="sag">2.403.579</td><td class="sag">-2.664.258</td><td class="sag">-2.129.815</td><td></td></tr>
+<tr><td><b>UK01</b><br><span class="alt" style="font-size:11.5px;color:var(--sonuk)">Örnek UK Ltd</span></td><td>GBP</td><td class="sag kotu">-3.5%</td><td class="sag kotu">-3.0%</td><td class="sag kotu">-2.8%</td><td class="sag">26.983</td><td class="sag">-347.585</td><td class="sag">17.920</td><td></td></tr>
+</tbody></table></div>
+<div class="not">"ÇELİŞKİ" işareti, şirketin yerel para biriminde bütçeyi aştığı hâlde sunum para biriminde hedefin altında kaldığı durumu gösterir. İki rakam da doğrudur; fark kur çevriminden doğar ve bir performans sorunu değildir.</div>
+<div class="izgara2">
+<div><h3>Konsolide gelir tablosu</h3><div class="tablo-sarmal"><table><thead><tr><th>Kalem</th><th class="sag">EUR</th><th class="sag">%</th></tr></thead><tbody>
+<tr class=""><td>Hasılat</td><td class="sag">61.602.135</td><td class="sag" style="color:var(--sonuk)">100.0%</td></tr>
+<tr class=""><td>Satışların maliyeti</td><td class="sag">-39.728.785</td><td class="sag" style="color:var(--sonuk)">-64.5%</td></tr>
+<tr class="toplam"><td>BRÜT KÂR</td><td class="sag">21.873.349</td><td class="sag" style="color:var(--sonuk)">35.5%</td></tr>
+<tr class=""><td>Faaliyet giderleri</td><td class="sag">-14.236.728</td><td class="sag" style="color:var(--sonuk)">-23.1%</td></tr>
+<tr class="toplam"><td>FAALİYET KÂRI</td><td class="sag">7.636.622</td><td class="sag" style="color:var(--sonuk)">12.4%</td></tr>
+<tr class=""><td>Finansal gelir/gider</td><td class="sag">-781.052</td><td class="sag" style="color:var(--sonuk)">-1.3%</td></tr>
+<tr class=""><td>Diğer gelir/gider</td><td class="sag">0</td><td class="sag" style="color:var(--sonuk)">-0.0%</td></tr>
+<tr class=""><td>Vergi</td><td class="sag">-1.420.094</td><td class="sag" style="color:var(--sonuk)">-2.3%</td></tr>
+<tr class="toplam"><td>NET KÂR</td><td class="sag">5.435.476</td><td class="sag" style="color:var(--sonuk)">8.8%</td></tr>
+</tbody></table></div></div>
+<div><h3>Grup içi eliminasyon</h3><div class="tablo-sarmal"><table><thead><tr><th>Hesap</th><th class="sag">Şirketler top.</th><th class="sag">Konsolide</th></tr></thead><tbody>
+<tr><td>1025 Grup içi alacaklar</td><td class="sag">-7.115.814</td><td class="sag" style="color:var(--sonuk)">0</td></tr>
+<tr><td>2015 Grup içi borçlar</td><td class="sag">7.539.401</td><td class="sag" style="color:var(--sonuk)">0</td></tr>
+<tr><td>4025 Grup içi satışlar</td><td class="sag">7.960.503</td><td class="sag" style="color:var(--sonuk)">0</td></tr>
+<tr><td>5025 Grup içi alımların maliyeti</td><td class="sag">-7.884.252</td><td class="sag" style="color:var(--sonuk)">0</td></tr>
+<tr class="toplam"><td>Toplam elimine</td><td class="sag">499.837</td><td class="sag">0</td></tr>
+</tbody></table></div>
+<div class="not">Grup içi alım-satım konsolide tabloda sıfırlanır. İki tarafın beyanı tutmuyorsa fark K08 bulgusu olur.</div>
+</div></div>
+<h2>Finansal oranlar</h2>
+<div class="izgara2">
+<div>
+<h3>Likidite</h3><div class="tablo-sarmal"><table><thead><tr><th>Oran</th><th class="sag">Değer</th><th class="sag">Pay</th><th class="sag">Payda</th></tr></thead><tbody>
+<tr><td><details class='oran-kart'><summary>Cari oran</summary><p><b>Ne ölçer.</b> Bir yıl içinde ödenecek borçları, bir yıl içinde paraya dönecek varlıklar kaç kez karşılıyor.</p><p><b>Formül.</b> Dönen varlıklar / Kısa vadeli yükümlülükler</p><p><b>Bu şirkette.</b> 18.328.723 / 9.284.892 = 1,97</p><p><b>Nasıl okunur.</b> Yüksekse: Kısa vadeli borç rahat karşılanıyor; çok yüksekse atıl varlık birikmiş olabilir. Düşükse: Kısa vadeli borcu karşılama payı dar; 1&#x27;in altına inerse borçlar dönen varlıkla ödenemez.</p><p><b>Neden böyle çıkabilir.</b></p><ul><li>Peşin tahsil edilen gelir (ertelenmiş gelir) kısa vadeli yükümlülüğü şişirir; perakende ve abonelik işlerinde oran yapısal olarak düşük çıkar.</li></ul></details></td><td class="sag"><b>1,97</b></td><td class="sag" style="color:var(--sonuk)">18.328.723</td><td class="sag" style="color:var(--sonuk)">9.284.892</td></tr>
+<tr><td><details class='oran-kart'><summary>Asit-test oranı</summary><p><b>Ne ölçer.</b> Stok hiç satılamasa bile kısa vadeli borç ödenebilir mi.</p><p><b>Formül.</b> (Dönen varlıklar - Stoklar) / Kısa vadeli yükümlülükler</p><p><b>Bu şirkette.</b> 13.403.284 / 9.284.892 = 1,44</p><p><b>Nasıl okunur.</b> Yüksekse: Borç ödemesi stok satışına bağlı değil. Düşükse: Kısa vadeli borç ödemesi stoğun satılmasına bağlı.</p><p><b>Neden böyle çıkabilir.</b></p><ul><li>Stoğu ağır işletmelerde (perakende, inşaat) cari orandan belirgin düşük çıkması olağandır.</li></ul></details></td><td class="sag"><b>1,44</b></td><td class="sag" style="color:var(--sonuk)">13.403.284</td><td class="sag" style="color:var(--sonuk)">9.284.892</td></tr>
+<tr><td><details class='oran-kart'><summary>Nakit oranı</summary><p><b>Ne ölçer.</b> Kısa vadeli borcun ne kadarı bugün kasadaki ve bankadaki parayla ödenebilir.</p><p><b>Formül.</b> Nakit ve nakit benzerleri / Kısa vadeli yükümlülükler</p><p><b>Bu şirkette.</b> 11.681.668 / 9.284.892 = 1,26</p><p><b>Nasıl okunur.</b> Yüksekse: Güçlü nakit tamponu; çok yüksekse nakit verimsiz bekliyor olabilir. Düşükse: Ödemeler tahsilat akışına bağımlı.</p></details></td><td class="sag"><b>1,26</b></td><td class="sag" style="color:var(--sonuk)">11.681.668</td><td class="sag" style="color:var(--sonuk)">9.284.892</td></tr>
+<tr><td><details class='oran-kart'><summary>Net işletme sermayesi</summary><p><b>Ne ölçer.</b> Kısa vadeli varlıklar kısa vadeli borçları ödedikten sonra elde kalan tutar.</p><p><b>Formül.</b> Dönen varlıklar - Kısa vadeli yükümlülükler</p><p><b>Bu şirkette.</b> 18.328.723 - 9.284.892 = 9.043.831</p><p><b>Nasıl okunur.</b> Yüksekse: Kısa vadeli borç dönen varlıkla rahatça kapanıyor. Düşükse: Negatifse işletme kısa vadeli borçla duran varlık finanse ediyor.</p></details></td><td class="sag"><b>9.043.831</b></td><td class="sag" style="color:var(--sonuk)">18.328.723</td><td class="sag" style="color:var(--sonuk)">9.284.892</td></tr>
+</tbody></table></div>
+<h3>Kaldıraç</h3><div class="tablo-sarmal"><table><thead><tr><th>Oran</th><th class="sag">Değer</th><th class="sag">Pay</th><th class="sag">Payda</th></tr></thead><tbody>
+<tr><td><details class='oran-kart'><summary>Borç / aktif</summary><p><b>Ne ölçer.</b> Şirketin sahip olduklarının ne kadarı borçla alınmış.</p><p><b>Formül.</b> Toplam yabancı kaynak / Toplam aktif</p><p><b>Bu şirkette.</b> 9.284.892 / 24.798.763 = %37,4</p><p><b>Nasıl okunur.</b> Yüksekse: Varlıkların çoğu borçla finanse; faiz ve vade riski yüksek. Düşükse: Finansman ağırlıkla ortak sermayesinden.</p><p><b>Neden böyle çıkabilir.</b></p><ul><li>TFRS 16 kiralama yükümlülükleri borcu artırır; mağaza/filo yoğun şirketlerde oran yapısal olarak yüksektir.</li></ul></details></td><td class="sag"><b>%37,4</b></td><td class="sag" style="color:var(--sonuk)">9.284.892</td><td class="sag" style="color:var(--sonuk)">24.798.763</td></tr>
+<tr><td><details class='oran-kart'><summary>Borç / özkaynak</summary><p><b>Ne ölçer.</b> Ortakların koyduğu her 1 liraya karşılık şirket kaç lira borçlanmış.</p><p><b>Formül.</b> Toplam yabancı kaynak / Özkaynak (dönem kârı dahil)</p><p><b>Bu şirkette.</b> 9.284.892 / 15.260.059 = 0,61</p><p><b>Nasıl okunur.</b> Yüksekse: Finansal risk yüksek; kâr düşerse borç yükü özkaynağı hızla eritir. Düşükse: Borç yükü özkaynağa göre hafif.</p><p><b>Neden böyle çıkabilir.</b></p><ul><li>Özkaynak negatifse sonuç anlamsızdır (negatif çıkar, düşük borç gibi okunmamalı).</li></ul></details></td><td class="sag"><b>0,61</b></td><td class="sag" style="color:var(--sonuk)">9.284.892</td><td class="sag" style="color:var(--sonuk)">15.260.059</td></tr>
+<tr><td><details class='oran-kart'><summary>Özkaynak / aktif</summary><p><b>Ne ölçer.</b> Şirketin sahip olduklarının ne kadarı ortakların kendi parasıyla finanse edilmiş.</p><p><b>Formül.</b> Özkaynak (dönem kârı dahil) / Toplam aktif</p><p><b>Bu şirkette.</b> 15.260.059 / 24.798.763 = %61,5</p><p><b>Nasıl okunur.</b> Yüksekse: Sermaye yeterli, borca bağımlılık düşük. Düşükse: Sermaye kaybı riski; TTK 376 (sermaye kaybı) değerlendirmesi gerekebilir.</p></details></td><td class="sag"><b>%61,5</b></td><td class="sag" style="color:var(--sonuk)">15.260.059</td><td class="sag" style="color:var(--sonuk)">24.798.763</td></tr>
+<tr><td><details class='oran-kart'><summary>Faiz karşılama</summary><p><b>Ne ölçer.</b> Esas işten elde edilen kâr, faiz ve finansman giderini kaç kez karşılıyor.</p><p><b>Formül.</b> Faaliyet kârı / Net finansman gideri (yalnız net gider varsa)</p><p><b>Bu şirkette.</b> 7.636.622 / 781.052 = 9,78</p><p><b>Nasıl okunur.</b> Yüksekse: Faiz yükü esas faaliyetten rahat ödeniyor. Düşükse: Faiz yükü kârı zorluyor; 1&#x27;in altına inerse faiz faaliyetten ödenemez.</p><p><b>Neden böyle çıkabilir.</b></p><ul><li>Net finansman geliri olan şirkette (kur farkı, mevduat faizi) hesaplanmaz.</li></ul></details></td><td class="sag"><b>9,78</b></td><td class="sag" style="color:var(--sonuk)">7.636.622</td><td class="sag" style="color:var(--sonuk)">781.052</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Kârlılık</h3><div class="tablo-sarmal"><table><thead><tr><th>Oran</th><th class="sag">Değer</th><th class="sag">Pay</th><th class="sag">Payda</th></tr></thead><tbody>
+<tr><td><details class='oran-kart'><summary>Brüt marj</summary><p><b>Ne ölçer.</b> Satılan malın maliyeti çıktıktan sonra her 100 liralık satıştan kalan tutar.</p><p><b>Formül.</b> Brüt kâr / Net hasılat</p><p><b>Bu şirkette.</b> 21.873.349 / 61.602.135 = %35,5</p><p><b>Nasıl okunur.</b> Yüksekse: Fiyatlama gücü ya da düşük üretim maliyeti. Düşükse: Maliyet baskısı ya da fiyat rekabeti.</p><p><b>Neden böyle çıkabilir.</b></p><ul><li>Hizmet şirketlerinde maliyetin bir kısmı faaliyet giderine yazılır; brüt marj sektörler arasında doğrudan kıyaslanmaz.</li></ul></details></td><td class="sag"><b>%35,5</b></td><td class="sag" style="color:var(--sonuk)">21.873.349</td><td class="sag" style="color:var(--sonuk)">61.602.135</td></tr>
+<tr><td><details class='oran-kart'><summary>Faaliyet marjı</summary><p><b>Ne ölçer.</b> Esas işin kârlılığı; faiz ve vergi hesaba katılmadan.</p><p><b>Formül.</b> Faaliyet kârı / Net hasılat</p><p><b>Bu şirkette.</b> 7.636.622 / 61.602.135 = %12,4</p><p><b>Nasıl okunur.</b> Yüksekse: Esas faaliyet verimli. Düşükse: Faaliyet giderleri brüt kârı eritiyor.</p></details></td><td class="sag"><b>%12,4</b></td><td class="sag" style="color:var(--sonuk)">7.636.622</td><td class="sag" style="color:var(--sonuk)">61.602.135</td></tr>
+<tr><td><details class='oran-kart'><summary>FAVÖK marjı</summary><p><b>Ne ölçer.</b> Amortisman gibi nakit çıkışı olmayan giderler eklendiğinde esas işin ürettiği pay.</p><p><b>Formül.</b> FAVÖK / Net hasılat</p><p><b>Bu şirkette.</b> 8.914.706 / 61.602.135 = %14,5</p><p><b>Nasıl okunur.</b> Yüksekse: Güçlü nakit üretme kapasitesi. Düşükse: Faaliyet nakit üretmekte zorlanıyor.</p><p><b>Neden böyle çıkabilir.</b></p><ul><li>TFRS 16 sonrası kira gideri amortisman ve faize kayar; FAVÖK yapısal olarak yükselir.</li></ul></details></td><td class="sag"><b>%14,5</b></td><td class="sag" style="color:var(--sonuk)">8.914.706</td><td class="sag" style="color:var(--sonuk)">61.602.135</td></tr>
+<tr><td><details class='oran-kart'><summary>Net marj</summary><p><b>Ne ölçer.</b> Her 100 liralık satıştan bütün giderler ve vergi çıktıktan sonra kalan tutar.</p><p><b>Formül.</b> Net dönem kârı / Net hasılat</p><p><b>Bu şirkette.</b> 5.435.476 / 61.602.135 = %8,8</p><p><b>Nasıl okunur.</b> Yüksekse: Satışlar kâra iyi dönüşüyor. Düşükse: Giderler, faiz ya da vergi kârı eritiyor.</p><p><b>Neden böyle çıkabilir.</b></p><ul><li>Tek seferlik gelir/gider (varlık satışı, kur farkı) net marjı esas faaliyetten koparabilir.</li></ul></details></td><td class="sag"><b>%8,8</b></td><td class="sag" style="color:var(--sonuk)">5.435.476</td><td class="sag" style="color:var(--sonuk)">61.602.135</td></tr>
+<tr><td><details class='oran-kart'><summary>Aktif kârlılığı (ROA)</summary><p><b>Ne ölçer.</b> Şirketin sahip olduğu her 100 liralık varlık yılda kaç lira kâr üretiyor.</p><p><b>Formül.</b> Net dönem kârı / Toplam aktif</p><p><b>Bu şirkette.</b> 5.435.476 / 24.798.763 = %21,9</p><p><b>Nasıl okunur.</b> Yüksekse: Varlıklar verimli kullanılıyor. Düşükse: Varlık tabanı kâra oranla ağır.</p><p><b>Neden böyle çıkabilir.</b></p><ul><li>Ortalama yerine dönem sonu aktifi kullanılır; hızlı büyüyen şirkette oran düşük çıkar.</li></ul></details></td><td class="sag"><b>%21,9</b></td><td class="sag" style="color:var(--sonuk)">5.435.476</td><td class="sag" style="color:var(--sonuk)">24.798.763</td></tr>
+<tr><td><details class='oran-kart'><summary>Özkaynak kârlılığı (ROE)</summary><p><b>Ne ölçer.</b> Ortakların koyduğu her 100 lira yılda kaç lira kâr getiriyor.</p><p><b>Formül.</b> Net dönem kârı / Özkaynak (dönem kârı dahil)</p><p><b>Bu şirkette.</b> 5.435.476 / 15.260.059 = %35,6</p><p><b>Nasıl okunur.</b> Yüksekse: Sermaye iyi getiri sağlıyor; yüksek borçla şişmiş olabilir (DuPont ile ayrıştır). Düşükse: Sermaye getirisi zayıf.</p><p><b>Neden böyle çıkabilir.</b></p><ul><li>Özkaynak negatifse yüksek ROE yanıltıcıdır.</li></ul></details></td><td class="sag"><b>%35,6</b></td><td class="sag" style="color:var(--sonuk)">5.435.476</td><td class="sag" style="color:var(--sonuk)">15.260.059</td></tr>
+</tbody></table></div>
+<h3>Faaliyet döngüsü</h3><div class="tablo-sarmal"><table><thead><tr><th>Oran</th><th class="sag">Değer</th><th class="sag">Pay</th><th class="sag">Payda</th></tr></thead><tbody>
+<tr><td><details class='oran-kart'><summary>Alacak devir süresi</summary><p><b>Ne ölçer.</b> Satış yapıldıktan sonra paranın tahsil edilmesi ortalama kaç gün sürüyor.</p><p><b>Formül.</b> Ticari alacaklar / Net hasılat x 365</p><p><b>Bu şirkette.</b> 1.721.616 / 61.602.135 x 365 = 10 gün</p><p><b>Nasıl okunur.</b> Yüksekse: Tahsilat yavaş; şüpheli alacak riski. Düşükse: Tahsilat hızlı ya da peşin satış ağırlıklı.</p><p><b>Neden böyle çıkabilir.</b></p><ul><li>Perakendede satış peşin/kartlı olduğundan süre yapısal olarak çok kısadır.</li></ul></details></td><td class="sag"><b>10 gün</b></td><td class="sag" style="color:var(--sonuk)">1.721.616</td><td class="sag" style="color:var(--sonuk)">61.602.135</td></tr>
+<tr><td><details class='oran-kart'><summary>Stok devir süresi</summary><p><b>Ne ölçer.</b> Alınan ya da üretilen mal satılana kadar ortalama kaç gün depoda bekliyor.</p><p><b>Formül.</b> Stoklar / Satışların maliyeti x 365</p><p><b>Bu şirkette.</b> 4.925.439 / 39.728.785 x 365 = 45 gün</p><p><b>Nasıl okunur.</b> Yüksekse: Stok yavaş dönüyor; eskime ve değer düşüklüğü riski. Düşükse: Stok hızlı dönüyor.</p><p><b>Neden böyle çıkabilir.</b></p><ul><li>Uzun üretim döngülü işlerde (inşaat, gemi, içki) süre yapısal olarak uzundur.</li></ul></details></td><td class="sag"><b>45 gün</b></td><td class="sag" style="color:var(--sonuk)">4.925.439</td><td class="sag" style="color:var(--sonuk)">39.728.785</td></tr>
+<tr><td><details class='oran-kart'><summary>Borç ödeme süresi</summary><p><b>Ne ölçer.</b> Tedarikçiye borç ortalama kaç günde ödeniyor.</p><p><b>Formül.</b> Ticari borçlar / Satışların maliyeti x 365</p><p><b>Bu şirkette.</b> 7.352.815 / 39.728.785 x 365 = 68 gün</p><p><b>Nasıl okunur.</b> Yüksekse: Tedarikçi finansmanı kullanılıyor; aşırı uzunsa ödeme güçlüğü işareti. Düşükse: Tedarikçiye hızlı ödeniyor.</p></details></td><td class="sag"><b>68 gün</b></td><td class="sag" style="color:var(--sonuk)">7.352.815</td><td class="sag" style="color:var(--sonuk)">39.728.785</td></tr>
+<tr><td><details class='oran-kart'><summary>Nakit dönüşüm süresi</summary><p><b>Ne ölçer.</b> Mala ödenen para, satışla geri dönene kadar kaç gün işletmede bağlı kalıyor.</p><p><b>Formül.</b> Alacak devir süresi + Stok devir süresi - Borç ödeme süresi</p><p><b>Bu şirkette.</b> Sonuç -12 gün (bileşen sürelerden)</p><p><b>Nasıl okunur.</b> Yüksekse: İşletme sermayesi ihtiyacı büyük. Düşükse: Negatifse tedarikçi parası işletmeyi finanse ediyor.</p><p><b>Neden böyle çıkabilir.</b></p><ul><li>Bileşenlerden biri hesaplanamazsa bu satır üretilmez.</li></ul></details></td><td class="sag"><b>-12 gün</b></td><td class="sag" style="color:var(--sonuk)"></td><td class="sag" style="color:var(--sonuk)"></td></tr>
+</tbody></table></div>
+</div>
+</div>
+<div class="not">Her oranın payı ve paydası yanında yazılıdır: bir oranı sorgulayan kişi hangi hesaplardan geldiğini görmeden ona güvenemez. "-" işareti oranın hesaplanamadığını gösterir (payda sıfır ya da anlamsız), sıfır olduğunu değil.
+</div>
+<h2>Dikey analiz</h2>
+<div class="izgara2">
+<div>
+<h3>Bilanço, aktif</h3><div class="tablo-sarmal"><table><thead><tr><th>Kalem</th><th class="sag">EUR</th><th class="sag">Oran</th></tr></thead><tbody>
+<tr class=""><td>Dönen varlıklar</td><td class="sag">18.328.723</td><td class="sag">%73,9</td></tr>
+<tr class=""><td>  Nakit ve benzerleri</td><td class="sag">11.681.668</td><td class="sag">%47,1</td></tr>
+<tr class=""><td>  Ticari alacaklar</td><td class="sag">1.721.616</td><td class="sag">%6,9</td></tr>
+<tr class=""><td>  Stoklar</td><td class="sag">4.925.439</td><td class="sag">%19,9</td></tr>
+<tr class=""><td>Duran varlıklar</td><td class="sag">6.470.040</td><td class="sag">%26,1</td></tr>
+<tr class="toplam"><td>TOPLAM AKTİF</td><td class="sag">24.798.763</td><td class="sag">%100,0</td></tr>
+</tbody></table></div>
+<h3>Bilanço, pasif</h3><div class="tablo-sarmal"><table><thead><tr><th>Kalem</th><th class="sag">EUR</th><th class="sag">Oran</th></tr></thead><tbody>
+<tr class=""><td>Kısa vadeli yükümlülükler</td><td class="sag">9.284.892</td><td class="sag">%37,4</td></tr>
+<tr class=""><td>  Ticari borçlar</td><td class="sag">7.352.815</td><td class="sag">%29,6</td></tr>
+<tr class=""><td>  Finansal borçlar</td><td class="sag">985.964</td><td class="sag">%4,0</td></tr>
+<tr class=""><td>Uzun vadeli yükümlülükler</td><td class="sag">0</td><td class="sag">%-0,0</td></tr>
+<tr class=""><td>Özkaynaklar (dönem kârı dahil)</td><td class="sag">15.260.059</td><td class="sag">%61,5</td></tr>
+<tr class="toplam"><td>TOPLAM PASİF</td><td class="sag">24.544.951</td><td class="sag">%99,0</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Gelir tablosu</h3><div class="tablo-sarmal"><table><thead><tr><th>Kalem</th><th class="sag">EUR</th><th class="sag">Oran</th></tr></thead><tbody>
+<tr class=""><td>Hasılat</td><td class="sag">61.602.135</td><td class="sag">%100,0</td></tr>
+<tr class=""><td>Satışların maliyeti</td><td class="sag">-39.728.785</td><td class="sag">%-64,5</td></tr>
+<tr class="toplam"><td>BRÜT KÂR</td><td class="sag">21.873.349</td><td class="sag">%35,5</td></tr>
+<tr class=""><td>Faaliyet giderleri</td><td class="sag">-14.236.728</td><td class="sag">%-23,1</td></tr>
+<tr class="toplam"><td>FAALİYET KÂRI</td><td class="sag">7.636.622</td><td class="sag">%12,4</td></tr>
+<tr class="toplam"><td>FAVÖK</td><td class="sag">8.914.706</td><td class="sag">%14,5</td></tr>
+<tr class="toplam"><td>NET KÂR</td><td class="sag">5.435.476</td><td class="sag">%8,8</td></tr>
+</tbody></table></div>
+</div>
+</div>
+<div class="not">Bilanço kalemleri aktif toplamına, gelir tablosu kalemleri hasılata oranlanmıştır. Tek bir dönemde bile yapıyı görünür kılar: hangi varlık ağırlıkta, kâr nerede eriyor.</div>
+<h2>İç kontrol bulguları, 130 bulgu, 24 test</h2>
+<div class="tablo-sarmal"><table><thead><tr><th>Test</th><th>Ne arar</th><th>Önem</th><th class="sag">Bulgu</th><th class="sag">Toplam tutar EUR</th></tr></thead><tbody>
+<tr><td><code>K01</code></td><td>Bilanço denkliği</td><td><span class="rozet kritik">kritik</span></td><td class="sag">1</td><td class="sag">37.195<span class="serit " style="width:0.1%"></span></td></tr>
+<tr><td><code>K02</code></td><td>Mükerrer fiş</td><td><span class="rozet yuksek">yuksek</span></td><td class="sag">25</td><td class="sag">258.486<span class="serit " style="width:0.4%"></span></td></tr>
+<tr><td><code>K03</code></td><td>Dönem kayması (cut-off)</td><td><span class="rozet yuksek">yuksek</span></td><td class="sag">3</td><td class="sag">67.940<span class="serit " style="width:0.1%"></span></td></tr>
+<tr><td><code>K04</code></td><td>Mesai dışı kayıt</td><td><span class="rozet orta">orta</span></td><td class="sag">5</td><td class="sag">877.353<span class="serit " style="width:1.2%"></span></td></tr>
+<tr><td><code>K05</code></td><td>Yetki limiti aşımı</td><td><span class="rozet kritik">kritik</span></td><td class="sag">3</td><td class="sag">156.044<span class="serit " style="width:0.2%"></span></td></tr>
+<tr><td><code>K06</code></td><td>Limit parçalama (splitting)</td><td><span class="rozet kritik">kritik</span></td><td class="sag">12</td><td class="sag">783.131<span class="serit " style="width:1.1%"></span></td></tr>
+<tr><td><code>K07</code></td><td>Benford ilk rakam testi</td><td><span class="rozet orta">orta</span></td><td class="sag">15</td><td class="sag">70.875.253<span class="serit " style="width:100.0%"></span></td></tr>
+<tr><td><code>K08</code></td><td>Grup içi eliminasyon farkı</td><td><span class="rozet kritik">kritik</span></td><td class="sag">1</td><td class="sag">31.452<span class="serit " style="width:0.0%"></span></td></tr>
+<tr><td><code>K09</code></td><td>Eşleşmeyen hesap</td><td><span class="rozet kritik">kritik</span></td><td class="sag">1</td><td class="sag">914.149<span class="serit " style="width:1.3%"></span></td></tr>
+<tr><td><code>K10</code></td><td>Eksik dönem</td><td><span class="rozet kritik">kritik</span></td><td class="sag">1</td><td class="sag">5.149.972<span class="serit " style="width:7.3%"></span></td></tr>
+<tr><td><code>K11</code></td><td>Ters bakiye</td><td><span class="rozet orta">orta</span></td><td class="sag">34</td><td class="sag">4.917.314<span class="serit " style="width:6.9%"></span></td></tr>
+<tr><td><code>K12</code></td><td>Yuvarlak tutar yoğunluğu</td><td><span class="rozet dusuk">dusuk</span></td><td class="sag">1</td><td class="sag">602.400<span class="serit " style="width:0.8%"></span></td></tr>
+<tr><td><code>K13</code></td><td>Görevler ayrılığı, tek kullanıcı yoğunluğu</td><td><span class="rozet orta">orta</span></td><td class="sag">1</td><td class="sag">23.914.948<span class="serit " style="width:33.7%"></span></td></tr>
+<tr><td><code>K14</code></td><td>Büyük bütçe sapması</td><td><span class="rozet yuksek">yuksek</span></td><td class="sag">27</td><td class="sag">40.054.577<span class="serit " style="width:56.5%"></span></td></tr>
+<tr><td><code>K15</code></td><td>Düzenleyici hesap yönü</td><td><span class="rozet yuksek">yuksek</span></td><td class="sag">-</td><td class="sag">-</td></tr>
+<tr><td><code>K16</code></td><td>Aktif-pasif ve dönem kârı mutabakatı</td><td><span class="rozet kritik">kritik</span></td><td class="sag">-</td><td class="sag">-</td></tr>
+<tr><td><code>K17</code></td><td>7/A maliyet ve yansıtma denkliği</td><td><span class="rozet yuksek">yuksek</span></td><td class="sag">-</td><td class="sag">-</td></tr>
+<tr><td><code>K18</code></td><td>KDV hesapları kapanışı</td><td><span class="rozet yuksek">yuksek</span></td><td class="sag">-</td><td class="sag">-</td></tr>
+<tr><td><code>K19</code></td><td>TTK 376 sermaye kaybı</td><td><span class="rozet kritik">kritik</span></td><td class="sag">-</td><td class="sag">-</td></tr>
+<tr><td><code>K20</code></td><td>Ortaklarla ilişkili işlem yoğunluğu</td><td><span class="rozet yuksek">yuksek</span></td><td class="sag">-</td><td class="sag">-</td></tr>
+<tr><td><code>K21</code></td><td>Kasa bakiyesi makullüğü</td><td><span class="rozet orta">orta</span></td><td class="sag">-</td><td class="sag">-</td></tr>
+<tr><td><code>K22</code></td><td>Likidite ve kaldıraç eşikleri</td><td><span class="rozet orta">orta</span></td><td class="sag">-</td><td class="sag">-</td></tr>
+<tr><td><code>K23</code></td><td>Amortisman tutarlılığı</td><td><span class="rozet orta">orta</span></td><td class="sag">-</td><td class="sag">-</td></tr>
+<tr><td><code>K24</code></td><td>Alacak ve stok devir süresi</td><td><span class="rozet orta">orta</span></td><td class="sag">-</td><td class="sag">-</td></tr>
+</tbody></table></div>
+<h3>Kapanış öncesi çözülmesi gerekenler</h3>
+<div class="tablo-sarmal"><table><thead><tr><th>Test</th><th>Şirket</th><th>Dönem</th><th>Nesne</th><th class="sag">EUR</th><th>Açıklama</th></tr></thead><tbody>
+<tr><td><span class="rozet kritik">K10</span></td><td>TR02</td><td>2025-11</td><td>mizan dosyası</td><td class="sag">5.149.972</td><td style="font-size:12.5px;color:var(--sonuk)">TR02 şirketinin 2025-11 mizanı hiç gelmedi, ama yevmiyesinde 894 satır ve 5.149.972 EUR işlem hacmi var. Sadece mizana bakan bir konsolidasyon bu ayı </td></tr>
+<tr><td><span class="rozet kritik">K09</span></td><td>DE01</td><td>2025-12</td><td>hesap 6815 (SKR04)</td><td class="sag">914.149</td><td style="font-size:12.5px;color:var(--sonuk)">&quot;IT- und Softwarekosten&quot; grup hesap planına eşlenmiyor; 6 dönemdir (2025-07→2025-12) askıda ve 914.149 EUR taşıyor. Eşleşmeyen hesap konsoli</td></tr>
+<tr><td><span class="rozet kritik">K06</span></td><td>DE01</td><td>2025-12</td><td>SYSTEM · 2025-12-10 · hesap 3300</td><td class="sag">90.554</td><td style="font-size:12.5px;color:var(--sonuk)">Aynı gün, aynı kullanıcı ve hesapta limitin %70-100 bandında 2 fiş; toplam 90.554 EUR (limit 50.000). Tek işlem bölünmüş olabilir, aşımın kendisinden </td></tr>
+<tr><td><span class="rozet kritik">K06</span></td><td>UK01</td><td>2025-01</td><td>j.smith · 2025-01-07 · hesap 1001</td><td class="sag">89.229</td><td style="font-size:12.5px;color:var(--sonuk)">Aynı gün, aynı kullanıcı ve hesapta limitin %70-100 bandında 2 fiş; toplam 74.669 GBP (limit 40.000). Tek işlem bölünmüş olabilir, aşımın kendisinden </td></tr>
+<tr><td><span class="rozet kritik">K06</span></td><td>DE01</td><td>2025-06</td><td>SYSTEM · 2025-06-04 · hesap 3300</td><td class="sag">86.333</td><td style="font-size:12.5px;color:var(--sonuk)">Aynı gün, aynı kullanıcı ve hesapta limitin %70-100 bandında 2 fiş; toplam 86.333 EUR (limit 50.000). Tek işlem bölünmüş olabilir, aşımın kendisinden </td></tr>
+<tr><td><span class="rozet kritik">K06</span></td><td>DE01</td><td>2025-11</td><td>SYSTEM · 2025-11-11 · hesap 3300</td><td class="sag">84.454</td><td style="font-size:12.5px;color:var(--sonuk)">Aynı gün, aynı kullanıcı ve hesapta limitin %70-100 bandında 2 fiş; toplam 84.454 EUR (limit 50.000). Tek işlem bölünmüş olabilir, aşımın kendisinden </td></tr>
+<tr><td><span class="rozet kritik">K06</span></td><td>DE01</td><td>2025-05</td><td>k.mueller · 2025-05-17 · hesap 1600</td><td class="sag">84.447</td><td style="font-size:12.5px;color:var(--sonuk)">Aynı gün, aynı kullanıcı ve hesapta limitin %70-100 bandında 2 fiş; toplam 84.447 EUR (limit 50.000). Tek işlem bölünmüş olabilir, aşımın kendisinden </td></tr>
+<tr><td><span class="rozet kritik">K06</span></td><td>DE01</td><td>2025-04</td><td>j.schmidt · 2025-04-09 · hesap 3300</td><td class="sag">79.152</td><td style="font-size:12.5px;color:var(--sonuk)">Aynı gün, aynı kullanıcı ve hesapta limitin %70-100 bandında 2 fiş; toplam 79.152 EUR (limit 50.000). Tek işlem bölünmüş olabilir, aşımın kendisinden </td></tr>
+<tr><td><span class="rozet kritik">K06</span></td><td>UK01</td><td>2025-11</td><td>SYSTEM · 2025-11-17 · hesap 2100</td><td class="sag">74.989</td><td style="font-size:12.5px;color:var(--sonuk)">Aynı gün, aynı kullanıcı ve hesapta limitin %70-100 bandında 2 fiş; toplam 62.963 GBP (limit 40.000). Tek işlem bölünmüş olabilir, aşımın kendisinden </td></tr>
+<tr><td><span class="rozet kritik">K05</span></td><td>TR01</td><td>2025-09</td><td>fiş 202509-05337</td><td class="sag">69.010</td><td style="font-size:12.5px;color:var(--sonuk)">Tek fiş 3.240.000 TRY, onay limitinin 1.62 katı (limit 2.000.000). Kaydeden: m.demir. Açıklama: &quot;Danışmanlık, proje bedeli&quot;</td></tr>
+<tr><td><span class="rozet kritik">K05</span></td><td>TR01</td><td>2025-05</td><td>fiş 202505-05336</td><td class="sag">64.826</td><td style="font-size:12.5px;color:var(--sonuk)">Tek fiş 2.700.000 TRY, onay limitinin 1.35 katı (limit 2.000.000). Kaydeden: m.demir. Açıklama: &quot;Danışmanlık, proje bedeli&quot;</td></tr>
+<tr><td><span class="rozet kritik">K06</span></td><td>TR02</td><td>2025-03</td><td>SISTEM · 2025-03-05 · hesap 101</td><td class="sag">43.003</td><td style="font-size:12.5px;color:var(--sonuk)">Aynı gün, aynı kullanıcı ve hesapta limitin %70-100 bandında 2 fiş; toplam 1.655.616 TRY (limit 1.000.000). Tek işlem bölünmüş olabilir, aşımın kendis</td></tr>
+</tbody></table></div>
+<h2>Denetim izi</h2>
+<div class="izgara2"><div><h3>Boru hattı adımları</h3><div class="tablo-sarmal"><table><thead><tr><th>Adım</th><th class="sag">Süre</th><th class="sag">Uyarı</th><th class="sag">Hata</th></tr></thead><tbody>
+<tr><td><code>veri_uret</code></td><td class="sag">5.93 sn</td><td class="sag ">0</td><td class="sag ">0</td></tr>
+<tr><td><code>topla</code></td><td class="sag">8.65 sn</td><td class="sag uyari">1</td><td class="sag ">0</td></tr>
+<tr><td><code>esle</code></td><td class="sag">0.15 sn</td><td class="sag uyari">1</td><td class="sag ">0</td></tr>
+<tr><td><code>cevir</code></td><td class="sag">0.65 sn</td><td class="sag uyari">1</td><td class="sag ">0</td></tr>
+<tr><td><code>kontrol</code></td><td class="sag">17.91 sn</td><td class="sag ">0</td><td class="sag ">0</td></tr>
+<tr><td><code>sapma</code></td><td class="sag">0.30 sn</td><td class="sag uyari">1</td><td class="sag ">0</td></tr>
+<tr><td><code>pano</code></td><td class="sag">0.26 sn</td><td class="sag ">0</td><td class="sag ">0</td></tr>
+</tbody></table></div></div>
+<div><h3>Yapay zekâ çağrıları</h3><div class="tablo-sarmal"><table><thead><tr><th>Görev</th><th class="sag">Token</th><th class="sag">Maliyet</th><th>İstem izi</th></tr></thead><tbody>
+<tr class="toplam"><td>Toplam</td><td class="sag">0 çağrı</td><td class="sag">$0.0000</td><td></td></tr>
+</tbody></table></div></div></div>
+<footer>MizanKöprü · konsolidasyon ve iç kontrol motoru · © 2026 Furkan Akduman · ticari kullanım ayrı lisans gerektirir · yapılandırma parmak izi: <code>9195394b87f45dce</code> · bu dosya <code>py src/pano.py</code> ile üretildi ve elle düzenlenmemelidir.</footer>
+</div></body></html>
